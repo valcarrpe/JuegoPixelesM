@@ -4,7 +4,7 @@ Un jueguito de mascota virtual en pixel art, hecho con cariño para jugar desde 
 
 ## Jugar
 
-**Link:** [https://valcarrpe.github.io/JuegoPixeles/](https://valcarrpe.github.io/JuegoPixelesM/)
+**Link:** 
 
 Ábrelo en el navegador del celular. No hay que instalar nada.
 
