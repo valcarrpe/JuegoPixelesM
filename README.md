@@ -1,4 +1,4 @@
-# Manuelito Pixel
+# Juego Pixel
 
 Un jueguito de mascota virtual en pixel art, hecho con cariño para jugar desde el celular. Cuidas a Manuel: le das de comer, lo dejas dormir y lo mantienes feliz.
 
