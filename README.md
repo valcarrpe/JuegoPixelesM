@@ -47,7 +47,3 @@ Es un juego de parejas: hay que encontrar las dos fotos iguales. Cada victoria d
 
 1. Descarga o clona el repositorio.
 2. Abre `index.html` en el navegador.
-
-## Créditos
-
-Hecho con amor por **valcarrpe**, para Manuel.
