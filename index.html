@@ -1,0 +1,1507 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Manuelito Pixel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Baloo+2:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#c77dff;
+    --good:#5fcf6f;
+    --mid:#f2a33c;
+    --bad:#e8555a;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color: transparent; user-select:none;}
+  html,body{
+    margin:0; padding:0; height:100%;
+    background:#1b1626;
+    font-family:'Baloo 2', sans-serif;
+    color:#2b2233;
+    overflow:hidden;
+    touch-action: manipulation;
+  }
+  img{ image-rendering: pixelated; image-rendering: -moz-crisp-edges; image-rendering: crisp-edges; }
+
+  #game{
+    position:relative;
+    width:100%;
+    height:100%;
+    max-width:480px;
+    margin:0 auto;
+    background:#000;
+    display:flex;
+    flex-direction:column;
+  }
+
+  /* ---------- top stat bar ---------- */
+  #stats{
+    position:relative;
+    display:flex;
+    gap:7px;
+    padding:9px 8px 5px 8px;
+    z-index:5;
+    overflow:hidden;
+  }
+  #statsBg{
+    position:absolute; inset:-14px;
+    background-image:url('assets/room_lights_on.png');
+    background-size:cover;
+    background-position:center 20%;
+    filter: blur(7px) brightness(.92);
+    transform:scale(1.1);
+    z-index:0;
+  }
+  #statsBgWash{
+    position:absolute; inset:0;
+    background:rgba(255,255,255,.18);
+    z-index:0;
+  }
+  .stat{
+    position:relative; z-index:1;
+    flex:1;
+    background: rgba(255,255,255,.55);
+    backdrop-filter: blur(2px);
+    border:2px solid #2b2233;
+    border-radius:10px;
+    padding:4px 6px;
+    display:flex;
+    align-items:center;
+    gap:5px;
+  }
+  .stat .icon{ width:16px; height:16px; object-fit:contain; flex-shrink:0; }
+  .stat .bar{
+    flex:1;
+    display:flex;
+    gap:2px;
+    height:12px;
+  }
+  .pip{
+    flex:1;
+    background:#2b2233;
+    opacity:.28;
+    border:1px solid #1b1626;
+    border-radius:2px;
+  }
+  .pip.lit{ opacity:1; }
+
+  /* ---------- room ---------- */
+  #room{
+    position:relative;
+    flex:1;
+    min-height:0;
+    overflow:hidden;
+    background:#000;
+  }
+  #stage{
+    position:absolute;
+    inset:0;
+    width:100%; height:100%;
+  }
+  #roomImg{
+    position:absolute; inset:0;
+    width:100%; height:100%;
+  }
+  #darkOverlay{
+    position:absolute; inset:0;
+    background:rgba(10,5,30,0.0);
+    transition: background 1s ease;
+    pointer-events:none;
+  }
+  #room.asleep #darkOverlay{ background:rgba(10,5,35,0.4); }
+
+  #ledTwinkle{
+    position:absolute; top:0; left:0; right:0; height:3%;
+    background:rgba(255,235,180,.55);
+    animation: twinkle 2.4s ease-in-out infinite;
+    pointer-events:none;
+    z-index:1;
+  }
+  @keyframes twinkle{ 0%,100%{ opacity:.35; } 50%{ opacity:.85; } }
+
+  #manuel{
+    position:absolute;
+    bottom:11%;
+    left:50%;
+    width:30%;
+    transform: translateX(-50%);
+    transition: left 1.4s ease-in-out, bottom 1s ease, width 1s ease;
+    z-index:3;
+    filter: drop-shadow(0 4px 2px rgba(0,0,0,.35));
+    touch-action:none;
+  }
+  #manuel.dragging, #valentina.dragging{ transition:none !important; }
+  #manuel img{ width:100%; display:block; }
+  #manuel.flip img{ transform: scaleX(-1); }
+  #manuel .blushMark{ position:absolute; width:70%; left:15%; top:32%; opacity:0; transition:opacity .3s ease; pointer-events:none; }
+  #manuel.blush .blushMark{ opacity:1; }
+  #manuel.bob{ animation: bob .55s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ margin-bottom:0; } 50%{ margin-bottom:3%; } }
+  #manuel.excited{ animation: jumpBig .38s ease-in-out infinite; }
+  @keyframes jumpBig{ 0%,100%{ transform: translateX(-50%) translateY(0) rotate(0deg);} 50%{ transform: translateX(-50%) translateY(-22%) rotate(-6deg);} }
+  #manuel.inBed{
+    bottom:46%; left:23%; width:27%;
+    transform: translateX(-50%);
+  }
+
+  #zzz{
+    position:absolute;
+    left:32%; bottom:50%;
+    font-size:22px; font-weight:800; color:#dcecff;
+    opacity:0; transition:opacity .4s ease;
+    text-shadow:0 0 4px #223;
+    z-index:4; pointer-events:none;
+    font-family:'Baloo 2',sans-serif;
+  }
+  #zzz.show{ opacity:1; animation: zrise 2s ease-in infinite; }
+  @keyframes zrise{ 0%{ opacity:0; transform:translate(0,0);} 15%{opacity:1;} 100%{ opacity:0; transform:translate(14px,-28px);} }
+
+  #ghostVal{
+    position:absolute;
+    width:18%;
+    left:50%;
+    bottom:30%;
+    opacity:0;
+    filter: saturate(.5) brightness(1.3);
+    z-index:5;
+    pointer-events:none;
+  }
+  #ghostVal.show{ animation: ghostFly 2.6s ease-in-out forwards; }
+  @keyframes ghostFly{
+    0%{ opacity:0; transform: translate(90px,20px) rotate(-10deg) scale(.8); }
+    20%{ opacity:.6; transform: translate(20px,0) rotate(3deg) scale(1); }
+    75%{ opacity:.6; transform: translate(0,-4px) rotate(-3deg) scale(1); }
+    100%{ opacity:0; transform: translate(-90px,-40px) rotate(-14deg) scale(.7); }
+  }
+  #ghostVal img{ width:100%; display:block; }
+
+  #valentina{
+    position:absolute;
+    bottom:12%;
+    width:33%;
+    left:62%;
+    opacity:0;
+    transform: translateX(-50%) scale(.6);
+    transition: opacity .35s ease, transform .35s ease, left 1.4s ease-in-out, bottom .9s ease;
+    z-index:3;
+    touch-action:none;
+  }
+  #valentina img{ width:100%; display:block; }
+  #valentina.show{ opacity:1; transform: translateX(-50%) scale(1); }
+  #valentina.show.bouncing{ animation: valBounce .5s ease-in-out infinite; }
+  @keyframes valBounce{ 0%,100%{ margin-bottom:0;} 50%{ margin-bottom:4%;} }
+
+  #manuel.hopTogether{ animation: hopSideM 1.1s ease-in-out infinite; }
+  #valentina.show.hopTogether{ animation: hopSideV 1.1s ease-in-out infinite; }
+  @keyframes hopSideM{
+    0%,100%{ transform: translateX(-50%) translateX(0) translateY(0); }
+    25%{ transform: translateX(-50%) translateX(-6%) translateY(-10%); }
+    50%{ transform: translateX(-50%) translateX(0) translateY(0); }
+    75%{ transform: translateX(-50%) translateX(6%) translateY(-10%); }
+  }
+  @keyframes hopSideV{
+    0%,100%{ transform: translateX(-50%) translateX(0) translateY(0) scale(1); }
+    25%{ transform: translateX(-50%) translateX(6%) translateY(-10%) scale(1); }
+    50%{ transform: translateX(-50%) translateX(0) translateY(0) scale(1); }
+    75%{ transform: translateX(-50%) translateX(-6%) translateY(-10%) scale(1); }
+  }
+
+  .crumb{
+    position:absolute;
+    width:3px; height:3px;
+    background:#8a5a2b;
+    border-radius:1px;
+    z-index:4;
+    pointer-events:none;
+    animation: crumbFall .7s ease-in forwards;
+  }
+  @keyframes crumbFall{
+    0%{ opacity:1; transform:translate(0,0); }
+    100%{ opacity:0; transform:translate(var(--dx,0px), 16px); }
+  }
+  .heartPop{
+    position:absolute;
+    width:18px; height:16px;
+    left:58%; bottom:52%;
+    opacity:0;
+    z-index:8;
+    pointer-events:none;
+    animation: heartFloat 1.3s ease-out forwards;
+  }
+  @keyframes heartFloat{
+    0%{ opacity:0; transform:translate(0,0) scale(.5) rotate(-8deg); }
+    15%{ opacity:1; }
+    100%{ opacity:0; transform:translate(var(--hx,10px),-70px) scale(1.15) rotate(10deg); }
+  }
+  #valentina .markIcon{
+    position:absolute; width:50%; left:50%; top:-16%;
+    transform:translateX(-50%);
+    opacity:0; transition:opacity .3s ease;
+    pointer-events:none;
+  }
+  #valentina .blushMark{ position:absolute; width:65%; left:17%; top:28%; opacity:0; transition:opacity .3s ease; pointer-events:none; }
+  #valentina.blush .blushMark{ opacity:1; }
+  #valentina.angry .markIcon{ opacity:1; }
+  #valentina.angry{ cursor: pointer; }
+
+  #petMeter{
+    position:absolute; left:50%; top:-28%; transform:translateX(-50%);
+    width:70%; height:8px; background:#fff; border:2px solid #2b2233; border-radius:5px;
+    overflow:hidden; opacity:0; transition:opacity .3s ease;
+  }
+  #valentina.angry #petMeter{ opacity:1; }
+  #petMeter .fill{ height:100%; width:0%; background:var(--good); transition:width .15s ease; }
+
+  #speechBubble{
+    position:absolute;
+    max-width:70%;
+    left:50%;
+    bottom: calc(12% + 20vh);
+    transform: translateX(-20%);
+    background:#fff;
+    border:2px solid #2b2233;
+    border-radius:10px;
+    padding:6px 10px;
+    font-size:13px;
+    font-weight:700;
+    text-align:center;
+    opacity:0;
+    transition:opacity .3s ease;
+    z-index:6;
+    pointer-events:none;
+  }
+  #speechBubble.show{ opacity:1; }
+
+  #byeBtn{
+    position:absolute;
+    left:50%; bottom:4%;
+    transform:translateX(-50%);
+    background:#2b2233; color:#fff; border:none;
+    border-radius:20px; padding:7px 16px; font-weight:700; font-size:12px;
+    opacity:0; pointer-events:none; transition:opacity .3s ease;
+    z-index:7; font-family:'Baloo 2',sans-serif;
+  }
+  #byeBtn.show{ opacity:1; pointer-events:auto; }
+
+  #screenOverlay{
+    position:absolute;
+    width:16%;
+    bottom:40%;
+    left:70.5%;
+    opacity:0;
+    transition:opacity .3s ease;
+    z-index:2;
+    text-align:center;
+  }
+  #screenOverlay.show{ opacity:1; }
+  #screenOverlay img{ width:70%; }
+  #screenOverlay .label{
+    display:block;
+    margin-top:2px;
+    color:#fff;
+    font-size:8px;
+    font-weight:800;
+    text-shadow:0 0 3px #000, 0 0 3px #000;
+  }
+
+  .photoFrame{
+    position:absolute;
+    object-fit:cover;
+    image-rendering:auto !important;
+    z-index:2;
+  }
+  #photoFrame1{ left:41.25%; top:11.1%; width:14.4%; height:24.4%; }
+  #photoFrame2{ left:60%; top:11.1%; width:14.4%; height:24.4%; }
+
+  /* ---------- bottom tabs ---------- */
+  #tabs{
+    position:relative;
+    display:flex;
+    border-top:2px solid #000;
+    z-index:5;
+    overflow:hidden;
+  }
+  #tabsBg{
+    position:absolute; inset:-14px;
+    background-image:url('assets/room_lights_on.png');
+    background-size:cover;
+    background-position:center 8%;
+    filter: blur(7px) brightness(.95);
+    transform:scale(1.1);
+    z-index:0;
+  }
+  #tabsBgWash{
+    position:absolute; inset:0;
+    background:rgba(255,255,255,.22);
+    z-index:0;
+  }
+  #tabs button{
+    position:relative; z-index:1;
+    flex:1;
+    padding:10px 4px 8px;
+    background:none;
+    border:none;
+    color:#eee;
+    font-size:11px;
+    font-weight:700;
+    font-family:'Baloo 2',sans-serif;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:3px;
+  }
+  #tabs button img{ width:22px; height:22px; object-fit:contain; opacity:.75; }
+  #tabs button.active img{ opacity:1; filter: drop-shadow(0 0 3px var(--accent)); }
+  #tabs button.active{ color: var(--accent); }
+
+  /* ---------- sliding panel ---------- */
+  #panel{
+    position:absolute;
+    left:0; right:0; bottom:0;
+    max-width:480px; margin:0 auto;
+    background: linear-gradient(160deg,#fdf6ff,#f1e6ff);
+    border-top:3px solid #000;
+    border-radius:16px 16px 0 0;
+    transform: translateY(100%);
+    transition: transform .3s ease;
+    z-index:10;
+    max-height:72%;
+    display:flex;
+    flex-direction:column;
+  }
+  #panel.open{ transform: translateY(0); }
+  #panelHeader{
+    display:flex; justify-content:space-between; align-items:center;
+    padding:10px 14px 4px;
+    font-weight:800;
+    font-size:16px;
+  }
+  #panelClose{
+    background:#2b2233; color:#fff; border:none; border-radius:50%;
+    width:26px; height:26px; font-size:14px; line-height:1;
+  }
+  #panelBody{
+    padding:6px 12px 16px;
+    overflow-y:auto;
+  }
+  .sectionTitle{
+    font-size:11px; text-transform:uppercase; letter-spacing:.5px;
+    color:#8a6aa8; margin:10px 0 4px; font-weight:700;
+  }
+  .grid{
+    display:grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap:8px;
+  }
+  .foodItem{
+    background:#fff;
+    border:2px solid #2b2233;
+    border-radius:10px;
+    padding:6px 2px 4px;
+    display:flex; flex-direction:column; align-items:center;
+    gap:2px;
+    font-size:9px;
+    font-weight:700;
+    color:#2b2233;
+    touch-action:none;
+  }
+  .foodItem img{ width:34px; height:34px; object-fit:contain; pointer-events:none; }
+  .foodItem.dragging{ opacity:.3; }
+  .tag{ font-size:8px; color:#9a86ad; font-weight:400; }
+  .hint{ font-size:9px; color:#a893c2; text-align:center; margin-top:6px; }
+
+  #dragGhost{
+    position:fixed; width:46px; height:46px; pointer-events:none;
+    z-index:999; display:none; filter:drop-shadow(0 4px 4px rgba(0,0,0,.4));
+  }
+  #dragGhost img{ width:100%; height:100%; object-fit:contain; }
+
+  #magolitaBtn{
+    width:100%;
+    margin-top:10px;
+    background:#ffe3f3;
+    border:2px dashed #c77dff;
+    border-radius:12px;
+    padding:8px;
+    font-weight:700;
+    color:#7a2f8a;
+    font-size:13px;
+    font-family:'Baloo 2',sans-serif;
+  }
+
+  .actionBtn{
+    width:100%;
+    background:#2b2233;
+    color:#fff;
+    border:none;
+    border-radius:10px;
+    padding:12px;
+    font-size:14px;
+    font-weight:700;
+    margin-top:8px;
+    font-family:'Baloo 2',sans-serif;
+  }
+  .actionBtn.pet{ background:#e06c9f; }
+  .actionBtn.secondary{ background:#6a5a7a; }
+  .actionBtn.bye{ background:#9a86ad; }
+
+  #lightSwitchBtn{
+    width:100%;
+    background:#ffe9b0;
+    border:2px solid #2b2233;
+    border-radius:12px;
+    padding:18px;
+    font-size:16px;
+    font-weight:700;
+    color:#5a4320;
+    font-family:'Baloo 2',sans-serif;
+  }
+  #sleepNote{ font-size:12px; color:#8a6aa8; margin-top:8px; text-align:center;}
+
+  #toast{
+    position:absolute; left:50%; top:14px; transform:translateX(-50%);
+    background:#2b2233; color:#fff; padding:6px 14px; border-radius:20px;
+    font-size:12px; font-weight:700; opacity:0; transition:opacity .3s ease;
+    z-index:20; pointer-events:none; white-space:nowrap;
+  }
+  #toast.show{ opacity:1; }
+
+  #magolitaModal{
+    position:absolute; inset:0; background:rgba(0,0,0,.55);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+    z-index:30;
+  }
+  #magolitaModal.open{ opacity:1; pointer-events:auto; }
+  #magolitaCard{
+    background:#fff6fb; border:3px solid #2b2233; border-radius:16px;
+    padding:14px; width:84%; max-width:320px;
+  }
+  #magolitaCard h3{ margin:0 0 2px; text-align:center; color:#7a2f8a; font-family:'Baloo 2',sans-serif;}
+  #magolitaCard p{ margin:0 0 10px; text-align:center; font-size:11px; color:#8a7a9a;}
+
+  #minigameBtn{
+    position:absolute;
+    top:8px; right:8px;
+    width:34px; height:34px;
+    border-radius:50%;
+    background:rgba(40,30,60,.85);
+    border:2px solid #fff;
+    display:flex; align-items:center; justify-content:center;
+    z-index:12;
+    padding:0;
+  }
+  #minigameBtn img{ width:20px; height:20px; }
+  #coinsBadge{
+    position:absolute;
+    top:8px; right:48px;
+    background:rgba(40,30,60,.85);
+    border:2px solid #fff;
+    border-radius:14px;
+    color:#ffe9a8;
+    font-size:11px; font-weight:800;
+    padding:4px 10px;
+    z-index:12;
+    font-family:'Baloo 2',sans-serif;
+    white-space:nowrap;
+  }
+
+  #memoryModal{
+    position:absolute; inset:0; background:rgba(0,0,0,.65);
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .25s ease;
+    z-index:35;
+  }
+  #memoryModal.open{ opacity:1; pointer-events:auto; }
+  #memoryCard{
+    background:#201a2e; border:3px solid #fff; border-radius:16px;
+    padding:12px; width:94%; max-width:400px; max-height:92%; overflow:auto;
+  }
+  #memoryCard h3{ margin:0 0 8px; text-align:center; color:#ffd6f0; font-family:'Baloo 2',sans-serif; font-size:16px;}
+  #memoryScores{ display:flex; justify-content:center; gap:10px; margin-bottom:10px; }
+  .scoreChip{
+    display:flex; align-items:center; gap:6px;
+    background:#2e2442; border:2px solid #594a78; border-radius:20px;
+    padding:4px 10px; color:#fff; font-size:12px; font-weight:800;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .scoreChip img{ width:18px; height:18px; border-radius:50%; }
+  .scoreChip.active{ border-color:#ffd56b; box-shadow:0 0 8px #ffd56b; }
+  #memoryGrid{
+    display:grid; grid-template-columns:repeat(6, 1fr); gap:5px;
+  }
+  .mcard{
+    position:relative; width:100%; aspect-ratio:1/1;
+    border-radius:5px; overflow:hidden; cursor:pointer;
+    border:2px solid #594a78;
+  }
+  .mcard img{ width:100%; height:100%; display:block; object-fit:cover; image-rendering:auto; }
+  .mcard.matched{ border-color:#5fcf6f; opacity:.55; }
+  #memoryResult{
+    margin-top:10px; text-align:center; font-size:13px; font-weight:800; color:#ffd6f0;
+    min-height:18px;
+  }
+  #memoryClose{ margin-top:10px; width:100%; }
+  #memoryIntroText{ font-size:13px; color:#e8dcf5; text-align:center; line-height:1.5; margin:4px 0 14px; }
+  #memoryPlayBtn{ width:100%; margin-bottom:8px; }
+
+  #gameIntro{
+    position:absolute; inset:0;
+    z-index:60;
+    background-image:url('assets/intro_bg.png');
+    background-size:170px 170px;
+    background-repeat:repeat;
+    display:flex; align-items:center; justify-content:center;
+    padding:18px;
+    transition:opacity .4s ease, visibility .4s;
+  }
+  #gameIntro.hidden{ opacity:0; visibility:hidden; pointer-events:none; }
+  #introCard{
+    background:rgba(255,255,255,.93);
+    border:3px solid #e089b0;
+    border-radius:18px;
+    padding:22px 18px;
+    max-width:320px;
+    text-align:center;
+    box-shadow:0 8px 24px rgba(90,20,60,.25);
+  }
+  #introCard h2{
+    margin:0 0 10px;
+    color:#c23b7a;
+    font-family:'Baloo 2',sans-serif;
+    font-size:19px;
+  }
+  #introCard p{
+    margin:0 0 18px;
+    color:#7a3a5a;
+    font-size:14px;
+    line-height:1.6;
+    font-family:'Baloo 2',sans-serif;
+  }
+  #introPlayBtn{
+    background:#ff8fc0;
+    color:#fff;
+    border:3px solid #c23b7a;
+    border-radius:24px;
+    padding:10px 36px;
+    font-size:16px;
+    font-weight:800;
+    font-family:'Baloo 2',sans-serif;
+    box-shadow:0 4px 0 #c23b7a;
+  }
+  #introPlayBtn:active{ transform:translateY(2px); box-shadow:0 2px 0 #c23b7a; }
+</style>
+</head>
+<body>
+<div id="game">
+
+  <div id="gameIntro">
+    <div id="introCard">
+      <h2>💗 Para Manuel 💗</h2>
+      <p>te amo mucho amorcito, eres el mejor novio del mundo.<br>felices 1 año y 1 mes, te amo con toda mi alma.</p>
+      <button id="introPlayBtn">▶ Jugar</button>
+    </div>
+  </div>
+
+  <div id="stats">
+    <div id="statsBg"></div>
+    <div id="statsBgWash"></div>
+    <div class="stat"><img class="icon" src="assets/icon_hunger.png"><div class="bar" id="hungerBar"></div></div>
+    <div class="stat"><img class="icon" src="assets/icon_sleep.png"><div class="bar" id="sleepBar"></div></div>
+    <div class="stat"><img class="icon" src="assets/icon_fun.png"><div class="bar" id="funBar"></div></div>
+  </div>
+
+  <div id="room">
+    <div id="stage">
+    <img id="roomImg" src="assets/room_lights_on.png" alt="cuarto">
+    <div id="ledTwinkle"></div>
+    <div id="darkOverlay"></div>
+
+    <div id="screenOverlay">
+      <img id="screenIcon" src="assets/icon_streaming.png" alt="">
+      <span class="label" id="screenLabel">NETFLIX</span>
+    </div>
+
+    <img id="photoFrame1" class="photoFrame" src="assets/photos/photo_frame1.png" alt="">
+    <img id="photoFrame2" class="photoFrame" src="assets/photos/photo_frame2.png" alt="">
+
+    <div id="manuel" class="bob"><img id="manuelImg" src="assets/manuel_normal.png" alt="Manuel"><img class="blushMark" src="assets/blush.png"></div>
+
+    <div id="valentina">
+      <img id="valentinaImg" src="assets/valentina_normal.png" alt="Valentina">
+      <img class="markIcon" src="assets/angry_mark.png">
+      <img class="blushMark" src="assets/blush.png">
+      <div id="petMeter"><div class="fill" id="petMeterFill"></div></div>
+    </div>
+    <div id="ghostVal"><img src="assets/valentina_normal.png" alt=""></div>
+
+    <div id="zzz">Z z z</div>
+    <div id="speechBubble"></div>
+    <button id="byeBtn">chao amor 👋</button>
+    </div>
+    <div id="coinsBadge">🪙 0</div>
+    <button id="minigameBtn"><img src="assets/icon_minigame.png" alt=""></button>
+  </div>
+
+  <div id="panel">
+    <div id="panelHeader">
+      <span id="panelTitle">Comida</span>
+      <button id="panelClose">✕</button>
+    </div>
+    <div id="panelBody"></div>
+  </div>
+
+  <div id="tabs">
+    <div id="tabsBg"></div>
+    <div id="tabsBgWash"></div>
+    <button data-tab="food"><img src="assets/icon_hunger.png"><span>Comida</span></button>
+    <button data-tab="fun"><img src="assets/heart.png"><span>Entretenimiento</span></button>
+    <button data-tab="sleep"><img src="assets/icon_sleep.png"><span>Dormir</span></button>
+  </div>
+
+  <div id="toast"></div>
+  <div id="dragGhost"><img id="dragGhostImg" src="" alt=""></div>
+
+  <div id="magolitaModal">
+    <div id="magolitaCard">
+      <h3>🍰 Tiendita Magolita</h3>
+      <p>cheesecakes de la casa · cuestan monedas 🪙 pero llenan el hambre al 100%</p>
+      <div class="grid" id="magolitaGrid"></div>
+      <button class="actionBtn secondary" id="magolitaClose" style="margin-top:12px;">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="memoryModal">
+    <div id="memoryCard">
+      <div id="memoryIntro">
+        <h3>🧠 Memoria en pareja</h3>
+        <p id="memoryIntroText">amolito, este juego es de parejas: tienes que elegir la foto igual a la otra foto, así puedes hacer dinero y comprar postres de Magolita. suerte, te amo >:)</p>
+        <button class="actionBtn" id="memoryPlayBtn">▶ Jugar</button>
+        <button class="actionBtn secondary" id="memoryIntroClose">Cerrar</button>
+      </div>
+      <div id="memoryPlay" style="display:none;">
+        <h3>🧠 Memoria en pareja</h3>
+        <div id="memoryScores">
+          <div class="scoreChip" id="chipPlayer"><img src="assets/manuel_normal.png">Tú: 0</div>
+          <div class="scoreChip" id="chipCpu"><img src="assets/valentina_happy.png">Valentina: 0</div>
+        </div>
+        <div id="memoryGrid"></div>
+        <div id="memoryResult"></div>
+        <button class="actionBtn secondary" id="memoryClose">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ================= STATE ================= */
+const state = { hunger: 70, sleep: 70, fun: 70, coins: 10 };
+function renderCoins(){
+  document.getElementById('coinsBadge').textContent = '🪙 ' + state.coins;
+}
+const MAX = 100;
+let asleep = false;
+let valentinaPresent = false;
+let valentinaAngry = false;
+let petProgress = 0;
+const PET_NEEDED = 18;
+
+const hungerBar = document.getElementById('hungerBar');
+const sleepBar  = document.getElementById('sleepBar');
+const funBar    = document.getElementById('funBar');
+const manuelEl   = document.getElementById('manuel');
+const manuelImg  = document.getElementById('manuelImg');
+const room       = document.getElementById('room');
+const stage      = document.getElementById('stage');
+
+const zzz = document.getElementById('zzz');
+const speechBubble = document.getElementById('speechBubble');
+const valentinaEl = document.getElementById('valentina');
+const ghostVal = document.getElementById('ghostVal');
+const petMeterFill = document.getElementById('petMeterFill');
+const byeBtn = document.getElementById('byeBtn');
+const screenOverlay = document.getElementById('screenOverlay');
+const screenIcon = document.getElementById('screenIcon');
+const screenLabel = document.getElementById('screenLabel');
+const toastEl = document.getElementById('toast');
+
+function clamp(v){ return Math.max(0, Math.min(MAX, v)); }
+function colorFor(v){ return v >= 60 ? 'var(--good)' : v >= 30 ? 'var(--mid)' : 'var(--bad)'; }
+
+function renderPips(container, value){
+  const total = 10;
+  const lit = Math.round(value/100*total);
+  const color = colorFor(value);
+  if(container.childElementCount !== total){
+    container.innerHTML = '';
+    for(let i=0;i<total;i++){ const p=document.createElement('div'); p.className='pip'; container.appendChild(p); }
+  }
+  [...container.children].forEach((pip,i)=>{
+    const isLit = i < lit;
+    pip.classList.toggle('lit', isLit);
+    pip.style.background = isLit ? color : '';
+  });
+}
+
+function renderStats(){
+  renderPips(hungerBar, state.hunger);
+  renderPips(sleepBar, state.sleep);
+  renderPips(funBar, state.fun);
+
+  if(!asleep){
+    manuelImg.src = state.sleep <= 30 ? 'assets/manuel_tired.png' : 'assets/manuel_normal.png';
+  }
+}
+
+function toast(msg){
+  toastEl.textContent = msg;
+  toastEl.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(()=> toastEl.classList.remove('show'), 1600);
+}
+
+/* ================= DECAY LOOP ================= */
+setInterval(()=>{
+  if(asleep) return;
+  state.hunger = clamp(state.hunger - 1);
+  renderStats();
+}, 4200);
+
+setInterval(()=>{
+  if(asleep) return;
+  state.sleep = clamp(state.sleep - 1);
+  renderStats();
+}, 6000);
+
+setInterval(()=>{
+  if(asleep) return;
+  state.fun = clamp(state.fun - 1);
+  renderStats();
+}, 4200);
+
+/* progressive fun while Valentina is around and happy */
+setInterval(()=>{
+  if(!asleep && valentinaPresent && !valentinaAngry){
+    state.fun = clamp(state.fun + 2);
+    renderStats();
+  }
+}, 1500);
+
+/* ================= WALKING (de lado a lado, no teletransporte) ================= */
+let manuelFree = false;
+let manuelDir = 1;
+function wander(){
+  if(asleep || valentinaPresent) return;
+  const cur = parseFloat(manuelEl.style.left) || 50;
+  let next = cur + manuelDir*20;
+  if(next >= 85){ next = 85; manuelDir = -1; }
+  else if(next <= 12){ next = 12; manuelDir = 1; }
+  manuelEl.classList.toggle('flip', manuelDir < 0);
+  manuelEl.style.left = next + '%';
+}
+manuelEl.style.left = '50%';
+setInterval(wander, 2200);
+
+/* ================= FREE DRAG (reposicionar a Manuel y Valentina) ================= */
+function makeCharacterDraggable(el, opts){
+  opts = opts || {};
+  let startX, startY, dragging, suppressClick;
+  el.addEventListener('pointerdown', (e)=>{
+    startX = e.clientX; startY = e.clientY; dragging = false;
+    const onMove = (ev)=>{
+      const dx = ev.clientX-startX, dy = ev.clientY-startY;
+      if(!dragging && Math.hypot(dx,dy) > 12){
+        dragging = true;
+        el.classList.add('dragging');
+      }
+      if(dragging){
+        const rect = stage.getBoundingClientRect();
+        let leftPct = (ev.clientX - rect.left)/rect.width*100;
+        let bottomPct = (rect.bottom - ev.clientY)/rect.height*100;
+        leftPct = Math.max(5, Math.min(95, leftPct));
+        bottomPct = Math.max(5, Math.min(70, bottomPct));
+        el.style.left = leftPct+'%';
+        el.style.bottom = bottomPct+'%';
+      }
+    };
+    const onUp = ()=>{
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      el.classList.remove('dragging');
+      if(dragging){
+        suppressClick = true;
+        setTimeout(()=> suppressClick=false, 50);
+        if(opts.onDragEnd) opts.onDragEnd();
+      }
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp, {once:true});
+  });
+  el.addEventListener('click', (e)=>{ if(suppressClick) e.stopImmediatePropagation(); }, true);
+}
+makeCharacterDraggable(manuelEl, { onDragEnd: ()=>{ manuelFree = true; } });
+makeCharacterDraggable(valentinaEl);
+
+/* ================= BLINK ================= */
+function scheduleBlink(){
+  const delay = 2500 + Math.random()*2500;
+  setTimeout(()=>{
+    if(!asleep){
+      const prev = manuelImg.src;
+      manuelImg.src = 'assets/manuel_sleeping.png';
+      setTimeout(()=>{ if(!asleep) manuelImg.src = prev; }, 140);
+    }
+    scheduleBlink();
+  }, delay);
+}
+scheduleBlink();
+
+function scheduleBlinkValentina(){
+  const delay = 2200 + Math.random()*2800;
+  setTimeout(()=>{
+    if(valentinaPresent && !valentinaAngry){
+      const prev = valentinaImgEl.src;
+      valentinaImgEl.src = 'assets/valentina_blink.png';
+      setTimeout(()=>{ if(valentinaPresent && !valentinaAngry) valentinaImgEl.src = prev; }, 130);
+    }
+    scheduleBlinkValentina();
+  }, delay);
+}
+scheduleBlinkValentina();
+
+/* ================= GHOST VALENTINA CAMEOS ================= */
+function showGhost(message){
+  ghostVal.classList.remove('show');
+  void ghostVal.offsetWidth; // reinicia la animación
+  ghostVal.classList.add('show');
+  showSpeech(message, 2200);
+  clearTimeout(showGhost._t);
+  showGhost._t = setTimeout(()=> ghostVal.classList.remove('show'), 2700);
+}
+
+/* ================= PANEL (comida / entretenimiento / dormir) ================= */
+const panel = document.getElementById('panel');
+const panelTitle = document.getElementById('panelTitle');
+const panelBody = document.getElementById('panelBody');
+const tabButtons = document.querySelectorAll('#tabs button');
+const panelClose = document.getElementById('panelClose');
+
+function closePanel(){
+  panel.classList.remove('open');
+  tabButtons.forEach(b=> b.classList.remove('active'));
+}
+
+const FOODS = [
+  {id:'nanos', name:'Nanos', tier:'solid'},
+  {id:'lasagna', name:'Lasaña', tier:'solid'},
+  {id:'postre_rosa', name:'Postre rosa', tier:'solid'},
+  {id:'pizza', name:'Pizza', tier:'solid'},
+  {id:'kfc', name:'Pollo', tier:'solid'},
+  {id:'jugo_del_valle', name:'Jugo del Valle', tier:'drink'},
+  {id:'jugo_naranja_vaso', name:'Jugo de naranja', tier:'drink'},
+  {id:'jugo_mora', name:'Jugo de mora', tier:'drink'},
+  {id:'coca_cola', name:'Coca-Cola', tier:'drink'},
+  {id:'gongcha', name:'Gongcha', tier:'drink'},
+  {id:'almendra_leche', name:'Leche almendra', tier:'drink'},
+];
+const CHEESECAKES = [
+  {id:'cheesecake_maracuya', name:'Maracuyá'},
+  {id:'cheesecake_mora', name:'Mora'},
+  {id:'cheesecake_frutosrojos', name:'Frutos rojos'},
+];
+const TIER_GAIN = { cheesecake: 6, solid: 14, drink: 9 };
+
+function feed(id, tier, name){
+  if(asleep){ toast('Manuel está dormido 💤'); return; }
+  state.hunger = clamp(state.hunger + TIER_GAIN[tier]);
+  renderStats();
+  bounceManuel();
+  spawnCrumbs();
+
+  if(id === 'nanos'){
+    showGhost('no comas muchos, okey');
+  } else if(id === 'almendra_leche'){
+    showGhost('qué asco esa leche... pero si te gusta, bueno');
+  } else {
+    toast('🍽️ ' + name);
+  }
+}
+
+function spawnCrumbs(){
+  const left = parseFloat(manuelEl.style.left);
+  const bottom = parseFloat(manuelEl.style.bottom);
+  const baseLeft = isNaN(left) ? 50 : left;
+  const baseBottom = isNaN(bottom) ? 11 : bottom;
+  for(let i=0;i<5;i++){
+    const c = document.createElement('div');
+    c.className = 'crumb';
+    c.style.left = (baseLeft + (Math.random()*10-5)) + '%';
+    c.style.bottom = (baseBottom + 17 + Math.random()*4) + '%';
+    c.style.setProperty('--dx', (Math.random()*16-8)+'px');
+    c.style.animationDelay = (i*0.05)+'s';
+    stage.appendChild(c);
+    setTimeout(()=> c.remove(), 750);
+  }
+}
+
+function bounceManuel(){
+  manuelEl.style.transition = 'transform .15s ease';
+  manuelEl.style.transform = 'translateX(-50%) scale(1.12)';
+  setTimeout(()=>{ manuelEl.style.transform = 'translateX(-50%) scale(1)'; }, 180);
+}
+
+/* ---- drag & drop (pointer events, works on touch + mouse) ---- */
+const dragGhost = document.getElementById('dragGhost');
+const dragGhostImg = document.getElementById('dragGhostImg');
+
+function attachDrag(el, item, tier){
+  let startX, startY, moved, dragging;
+  el.addEventListener('pointerdown', (e)=>{
+    startX = e.clientX; startY = e.clientY; moved = false; dragging = false;
+    const onMove = (ev)=>{
+      const dx = ev.clientX-startX, dy = ev.clientY-startY;
+      if(!dragging && Math.hypot(dx,dy) > 10){
+        dragging = true;
+        el.classList.add('dragging');
+        dragGhostImg.src = 'assets/'+item.id+'.png';
+        dragGhost.style.display = 'block';
+        closePanel(); // se ve a Manuel mientras arrastras
+      }
+      if(dragging){
+        moved = true;
+        dragGhost.style.left = (ev.clientX-23)+'px';
+        dragGhost.style.top = (ev.clientY-23)+'px';
+      }
+    };
+    const onUp = (ev)=>{
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', onUp);
+      dragGhost.style.display = 'none';
+      el.classList.remove('dragging');
+      if(dragging && moved){
+        feed(item.id, tier, item.name);
+      } else if(!dragging){
+        feed(item.id, tier, item.name);
+      }
+    };
+    document.addEventListener('pointermove', onMove);
+    document.addEventListener('pointerup', onUp, {once:true});
+  });
+}
+
+function foodCard(item, tier){
+  const div = document.createElement('div');
+  div.className = 'foodItem';
+  div.innerHTML = `<img src="assets/${item.id}.png" alt=""><span>${item.name}</span><span class="tag">${tier==='solid'?'+hambre':'+poco'}</span>`;
+  attachDrag(div, item, tier);
+  return div;
+}
+
+function buildFoodPanel(){
+  panelTitle.textContent = 'Comida';
+  panelBody.innerHTML = '';
+  const title = document.createElement('div');
+  title.className = 'sectionTitle';
+  title.textContent = 'De la nevera · toca o arrastra a Manuel';
+  panelBody.appendChild(title);
+  const grid = document.createElement('div');
+  grid.className = 'grid';
+  FOODS.forEach(f=> grid.appendChild(foodCard(f, f.tier)));
+  panelBody.appendChild(grid);
+
+  const btn = document.createElement('button');
+  btn.id = 'magolitaBtn';
+  btn.textContent = '🍰 Ir a la Tiendita Magolita';
+  btn.onclick = openMagolita;
+  panelBody.appendChild(btn);
+}
+
+const CHEESECAKE_PRICE = 8;
+function openMagolita(){
+  const grid = document.getElementById('magolitaGrid');
+  grid.innerHTML = '';
+  CHEESECAKES.forEach(c=>{
+    const div = document.createElement('div');
+    div.className = 'foodItem';
+    div.innerHTML = `<img src="assets/${c.id}.png" alt=""><span>${c.name}</span><span class="tag">🪙 ${CHEESECAKE_PRICE}</span>`;
+    div.onclick = ()=> buyCheesecake(c.id, c.name);
+    grid.appendChild(div);
+  });
+  document.getElementById('magolitaModal').classList.add('open');
+}
+function buyCheesecake(id, name){
+  if(asleep){ toast('Manuel está dormido 💤'); return; }
+  if(state.coins < CHEESECAKE_PRICE){
+    toast('te faltan monedas 🪙 ¡gana el minijuego de memoria!');
+    return;
+  }
+  state.coins -= CHEESECAKE_PRICE;
+  renderCoins();
+  state.hunger = MAX;
+  renderStats();
+  bounceManuel();
+  spawnCrumbs();
+  toast('🍰 Cheesecake ' + name + ' · ¡hambre al 100%!');
+}
+document.getElementById('magolitaClose').onclick = ()=> document.getElementById('magolitaModal').classList.remove('open');
+
+/* ---- Entretenimiento ---- */
+const PHRASES = ['te amo amolito', 'eres el mejor', 'i need you', 'my everything :3'];
+
+function showSpeech(text, ms){
+  speechBubble.textContent = text;
+  speechBubble.classList.add('show');
+  clearTimeout(showSpeech._t);
+  showSpeech._t = setTimeout(()=> speechBubble.classList.remove('show'), ms || 2200);
+}
+
+const valentinaImgEl = valentinaEl.querySelector('img');
+
+function spawnHearts(centerPct){
+  const c = centerPct || 60;
+  for(let i=0;i<4;i++){
+    const h = document.createElement('img');
+    h.src = 'assets/heart.png';
+    h.className = 'heartPop';
+    h.style.setProperty('--hx', (Math.random()*50-25)+'px');
+    h.style.left = (c - 5 + Math.random()*10) + '%';
+    h.style.animationDelay = (i*0.12)+'s';
+    stage.appendChild(h);
+    setTimeout(()=> h.remove(), 1600);
+  }
+}
+
+function standTogetherAndKiss(){
+  const valLeft = parseFloat(valentinaEl.style.left) || 62;
+  const valBottom = parseFloat(valentinaEl.style.bottom) || 12;
+  manuelFree = true;
+  manuelEl.classList.remove('flip');
+  manuelEl.classList.add('bob');
+  manuelEl.style.left = Math.max(8, valLeft - 15) + '%';
+  manuelEl.style.bottom = valBottom + '%';
+  valentinaEl.classList.add('bouncing');
+  [manuelEl, valentinaEl].forEach(el=>{
+    el.classList.add('blush');
+    clearTimeout(el._blushT);
+    el._blushT = setTimeout(()=> el.classList.remove('blush'), 1500);
+  });
+  spawnHearts(valLeft - 7);
+}
+
+function callValentina(){
+  if(asleep){ toast('Manuel está dormido 💤'); return; }
+  valentinaPresent = true;
+  valentinaEl.classList.add('show');
+  byeBtn.classList.add('show');
+
+  if(Math.random() < 0.45){
+    valentinaAngry = true;
+    petProgress = 0;
+    petMeterFill.style.width = '0%';
+    valentinaEl.classList.remove('bouncing','hopTogether');
+    valentinaEl.classList.add('angry');
+    valentinaImgEl.src = 'assets/valentina_normal.png';
+    valentinaEl.style.left = '10%';
+    valentinaEl.style.bottom = '14%';
+    showSpeech('estoy enojada... acaríciame porfa 🥺', 2800);
+  } else {
+    valentinaImgEl.src = 'assets/valentina_happy.png';
+    valentinaEl.classList.add('bouncing');
+    showSpeech(PHRASES[Math.floor(Math.random()*PHRASES.length)], 2200);
+    standTogetherAndKiss();
+  }
+  renderFunPanel();
+}
+
+function talkAgain(){
+  if(valentinaAngry) return;
+  const phrase = PHRASES[Math.floor(Math.random()*PHRASES.length)];
+  showSpeech(phrase, 2200);
+  standTogetherAndKiss();
+}
+valentinaEl.addEventListener('click', talkAgain);
+
+function petMove(e){
+  if(!valentinaAngry) return;
+  petProgress = Math.min(PET_NEEDED, petProgress + 1);
+  petMeterFill.style.width = (petProgress/PET_NEEDED*100) + '%';
+  if(petProgress >= PET_NEEDED){
+    valentinaAngry = false;
+    valentinaEl.classList.remove('angry');
+    valentinaImgEl.src = 'assets/valentina_happy.png';
+    petProgress = 0;
+    valentinaEl.style.left = '62%';
+    valentinaEl.style.bottom = '12%';
+    showSpeech('ya no estoy enojada, gracias amor :)', 2200);
+    setTimeout(standTogetherAndKiss, 900);
+  }
+}
+valentinaEl.addEventListener('pointermove', petMove);
+valentinaEl.addEventListener('pointerdown', petMove);
+
+/* vida de pareja: caminan juntos de lado a lado sin parar, y de vez en cuando hablan, se besan o saltan */
+let togetherBusy = false;
+let togetherDir = 1;
+
+function pacingStepTogether(){
+  if(!valentinaPresent || valentinaAngry || asleep || togetherBusy) return;
+  const cur = parseFloat(valentinaEl.style.left) || 62;
+  let next = cur + togetherDir*16;
+  if(next >= 86){ next = 86; togetherDir = -1; }
+  else if(next <= 24){ next = 24; togetherDir = 1; }
+  valentinaEl.style.left = next + '%';
+  manuelEl.style.left = Math.max(6, next - 15) + '%';
+  manuelEl.classList.toggle('flip', togetherDir < 0);
+}
+setInterval(pacingStepTogether, 2400);
+
+function hopBurstTogether(){
+  manuelEl.classList.remove('bob');
+  valentinaEl.classList.remove('bouncing');
+  manuelEl.classList.add('hopTogether');
+  valentinaEl.classList.add('hopTogether');
+  setTimeout(()=>{
+    manuelEl.classList.remove('hopTogether');
+    valentinaEl.classList.remove('hopTogether');
+    if(!asleep) manuelEl.classList.add('bob');
+    if(valentinaPresent && !valentinaAngry) valentinaEl.classList.add('bouncing');
+    togetherBusy = false;
+  }, 1600);
+}
+
+setInterval(()=>{
+  if(!valentinaPresent || valentinaAngry || asleep || togetherBusy) return;
+  const roll = Math.random();
+  if(roll < 0.35){
+    showSpeech(PHRASES[Math.floor(Math.random()*PHRASES.length)], 2200);
+  } else if(roll < 0.6){
+    standTogetherAndKiss();
+  } else if(roll < 0.8){
+    togetherBusy = true;
+    hopBurstTogether();
+  }
+}, 4200);
+
+function sayBye(){
+  valentinaPresent = false;
+  valentinaAngry = false;
+  manuelFree = false;
+  valentinaEl.classList.remove('show','angry','bouncing','hopTogether','blush');
+  manuelEl.classList.remove('blush','hopTogether');
+  manuelEl.classList.add('bob');
+  byeBtn.classList.remove('show');
+  speechBubble.classList.remove('show');
+}
+byeBtn.addEventListener('click', sayBye);
+
+let computerTimer = null;
+function useComputer(kind){
+  if(asleep){ toast('Manuel está dormido 💤'); return; }
+  screenOverlay.classList.add('show');
+  if(kind==='netflix'){
+    screenIcon.src = 'assets/icon_streaming.png';
+    screenLabel.textContent = 'NETFLIX';
+    manuelEl.classList.remove('excited');
+  } else {
+    screenIcon.src = 'assets/icon_tactical.png';
+    screenLabel.textContent = 'RAINBOW SIX';
+    manuelEl.classList.remove('bob');
+    manuelEl.classList.add('excited');
+  }
+  toast(kind==='netflix' ? '📺 viendo Netflix' : '🎮 jugando R6S');
+
+  clearInterval(computerTimer);
+  let ticks = 0;
+  computerTimer = setInterval(()=>{
+    state.fun = clamp(state.fun + 2);
+    renderStats();
+    ticks++;
+    if(ticks >= 8){
+      clearInterval(computerTimer);
+      screenOverlay.classList.remove('show');
+      manuelEl.classList.remove('excited');
+      manuelEl.classList.add('bob');
+    }
+  }, 500);
+}
+
+function renderFunPanel(){
+  panelTitle.textContent = 'Entretenimiento';
+  panelBody.innerHTML = '';
+  const t = document.createElement('div');
+  t.className='sectionTitle'; t.textContent='Opciones';
+  panelBody.appendChild(t);
+
+  if(!valentinaPresent){
+    const callBtn = document.createElement('button');
+    callBtn.className = 'actionBtn';
+    callBtn.textContent = '💗 Llamar a Valentina';
+    callBtn.onclick = callValentina;
+    panelBody.appendChild(callBtn);
+  } else {
+    const info = document.createElement('div');
+    info.className = 'hint';
+    info.textContent = valentinaAngry
+      ? 'Valentina está ahí, molesta — pasa el dedo/mouse sobre ella para calmarla.'
+      : 'Valentina está contigo. Tócala para hablarle, o dile chao cuando quieras.';
+    panelBody.appendChild(info);
+    const byeBtn2 = document.createElement('button');
+    byeBtn2.className = 'actionBtn bye';
+    byeBtn2.textContent = 'chao amor 👋';
+    byeBtn2.onclick = sayBye;
+    panelBody.appendChild(byeBtn2);
+  }
+
+  const netflixBtn = document.createElement('button');
+  netflixBtn.className = 'actionBtn secondary';
+  netflixBtn.textContent = '📺 Ver Netflix';
+  netflixBtn.onclick = ()=> useComputer('netflix');
+  panelBody.appendChild(netflixBtn);
+
+  const r6sBtn = document.createElement('button');
+  r6sBtn.className = 'actionBtn secondary';
+  r6sBtn.textContent = '🎮 Jugar Rainbow Six Siege';
+  r6sBtn.onclick = ()=> useComputer('r6s');
+  panelBody.appendChild(r6sBtn);
+}
+
+/* ---- Dormir ---- */
+function buildSleepPanel(){
+  panelTitle.textContent = 'Dormir';
+  panelBody.innerHTML = '';
+  const btn = document.createElement('button');
+  btn.id = 'lightSwitchBtn';
+  btn.textContent = asleep ? '💤 durmiendo...' : '💡 Apagar la luz';
+  btn.disabled = asleep;
+  btn.onclick = startSleep;
+  panelBody.appendChild(btn);
+  const note = document.createElement('div');
+  note.id = 'sleepNote';
+  note.textContent = 'Manuel se acuesta en la cama hasta completar su sueño.';
+  panelBody.appendChild(note);
+}
+
+function startSleep(){
+  if(asleep) return;
+  asleep = true;
+  sayBye();
+  clearInterval(computerTimer);
+  screenOverlay.classList.remove('show');
+  room.classList.add('asleep');
+  document.getElementById('roomImg').src = 'assets/room_lights_off.png';
+  manuelImg.src = 'assets/manuel_lying.png';
+  manuelEl.classList.remove('bob','excited');
+  manuelEl.classList.add('inBed');
+  manuelEl.style.left = '23%';
+  manuelEl.style.bottom = '46%';
+  zzz.classList.add('show');
+  buildSleepPanel();
+
+  const start = state.sleep;
+  const duration = 6500;
+  const t0 = performance.now();
+  function step(now){
+    const p = Math.min(1, (now - t0)/duration);
+    state.sleep = clamp(Math.round(start + (MAX-start)*p));
+    renderStats();
+    if(p < 1){ requestAnimationFrame(step); }
+    else { wakeUp(); }
+  }
+  requestAnimationFrame(step);
+}
+
+function wakeUp(){
+  asleep = false;
+  room.classList.remove('asleep');
+  document.getElementById('roomImg').src = 'assets/room_lights_on.png';
+  zzz.classList.remove('show');
+  manuelEl.classList.remove('inBed');
+  manuelEl.style.left = '50%';
+  manuelEl.style.bottom = '11%';
+  manuelEl.classList.add('excited');
+  setTimeout(()=>{
+    manuelEl.classList.remove('excited');
+    manuelEl.classList.add('bob');
+  }, 1700);
+  renderStats();
+  buildSleepPanel();
+  toast('☀️ Manuel se despertó ¡feliz!');
+}
+
+/* ================= TABS ================= */
+function openPanel(tab){
+  tabButtons.forEach(b=> b.classList.toggle('active', b.dataset.tab===tab));
+  if(tab==='food') buildFoodPanel();
+  else if(tab==='fun') renderFunPanel();
+  else buildSleepPanel();
+  panel.classList.add('open');
+}
+tabButtons.forEach(b=> b.addEventListener('click', ()=> openPanel(b.dataset.tab)));
+panelClose.addEventListener('click', closePanel);
+
+/* ================= MINIJUEGO DE MEMORIA ================= */
+const MEMORY_PHOTOS = [1,2,3,4,5,6,7,8,9];
+const MEMORY_REWARD = 15;
+let mBoard = [], mFlipped = [], mLocked = false, mTurn = 'player';
+let mScorePlayer = 0, mScoreCpu = 0, mSeenMemory = {};
+
+function shuffle(arr){
+  for(let i=arr.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [arr[i],arr[j]] = [arr[j],arr[i]];
+  }
+  return arr;
+}
+
+function openMemoryIntro(){
+  document.getElementById('memoryIntro').style.display = '';
+  document.getElementById('memoryPlay').style.display = 'none';
+  document.getElementById('memoryModal').classList.add('open');
+}
+
+function startMemoryPlay(){
+  mScorePlayer = 0; mScoreCpu = 0; mFlipped = []; mLocked = false; mTurn = 'player';
+  mSeenMemory = {};
+  let deck = [];
+  MEMORY_PHOTOS.forEach(n=>{ deck.push(n); deck.push(n); });
+  shuffle(deck);
+  mBoard = deck.map(photo => ({ photo, matched:false, flipped:false }));
+  document.getElementById('memoryResult').textContent = '';
+  renderMemoryGrid();
+  renderMemoryScores();
+  document.getElementById('memoryIntro').style.display = 'none';
+  document.getElementById('memoryPlay').style.display = '';
+}
+
+function renderMemoryScores(){
+  document.getElementById('chipPlayer').lastChild.textContent = ' Tú: ' + mScorePlayer;
+  document.getElementById('chipCpu').lastChild.textContent = ' Valentina: ' + mScoreCpu;
+  document.getElementById('chipPlayer').classList.toggle('active', mTurn==='player');
+  document.getElementById('chipCpu').classList.toggle('active', mTurn==='cpu');
+}
+
+function renderMemoryGrid(){
+  const grid = document.getElementById('memoryGrid');
+  grid.innerHTML = '';
+  mBoard.forEach((c, idx)=>{
+    const div = document.createElement('div');
+    div.className = 'mcard' + (c.matched ? ' matched' : '');
+    const img = document.createElement('img');
+    img.src = (c.flipped || c.matched) ? ('assets/memory/card'+c.photo+'.png') : 'assets/memory/card_back.png';
+    div.appendChild(img);
+    div.onclick = ()=> onMemoryCardClick(idx);
+    grid.appendChild(div);
+  });
+}
+
+function onMemoryCardClick(idx){
+  if(mLocked || mTurn !== 'player') return;
+  const c = mBoard[idx];
+  if(c.matched || c.flipped) return;
+  if(mFlipped.includes(idx)) return;
+  c.flipped = true;
+  mFlipped.push(idx);
+  renderMemoryGrid();
+  if(mFlipped.length === 2){
+    mLocked = true;
+    setTimeout(()=> resolveMemoryTurn('player'), 650);
+  }
+}
+
+function resolveMemoryTurn(who){
+  const [a,b] = mFlipped;
+  const match = mBoard[a].photo === mBoard[b].photo;
+  if(match){
+    mBoard[a].matched = true; mBoard[b].matched = true;
+    if(who==='player') mScorePlayer++; else mScoreCpu++;
+  } else {
+    mSeenMemory[a] = mBoard[a].photo;
+    mSeenMemory[b] = mBoard[b].photo;
+    mBoard[a].flipped = false; mBoard[b].flipped = false;
+  }
+  mFlipped = [];
+  mLocked = false;
+  renderMemoryGrid();
+  renderMemoryScores();
+
+  if(mScorePlayer + mScoreCpu === MEMORY_PHOTOS.length){
+    endMemoryGame();
+    return;
+  }
+
+  if(match){
+    // el mismo jugador sigue
+    if(who === 'cpu') setTimeout(cpuTurn, 900);
+  } else {
+    mTurn = (who === 'player') ? 'cpu' : 'player';
+    renderMemoryScores();
+    if(mTurn === 'cpu') setTimeout(cpuTurn, 900);
+  }
+}
+
+function cpuTurn(){
+  if(mScorePlayer + mScoreCpu === MEMORY_PHOTOS.length) return;
+  mTurn = 'cpu';
+  renderMemoryScores();
+  mLocked = true;
+
+  // ¿Valentina ya conoce un par?
+  let pick = null;
+  const seenEntries = Object.entries(mSeenMemory).filter(([k])=> !mBoard[k].matched);
+  for(let i=0;i<seenEntries.length;i++){
+    for(let j=i+1;j<seenEntries.length;j++){
+      if(seenEntries[i][1] === seenEntries[j][1]){
+        pick = [parseInt(seenEntries[i][0]), parseInt(seenEntries[j][0])];
+      }
+    }
+  }
+  if(!pick){
+    const available = mBoard.map((c,i)=>i).filter(i=> !mBoard[i].matched && !mBoard[i].flipped);
+    shuffle(available);
+    pick = [available[0], available[1]];
+  }
+
+  setTimeout(()=>{
+    mBoard[pick[0]].flipped = true;
+    renderMemoryGrid();
+    setTimeout(()=>{
+      mBoard[pick[1]].flipped = true;
+      mFlipped = pick;
+      renderMemoryGrid();
+      setTimeout(()=> resolveMemoryTurn('cpu'), 650);
+    }, 500);
+  }, 300);
+}
+
+function endMemoryGame(){
+  const resultEl = document.getElementById('memoryResult');
+  if(mScorePlayer > mScoreCpu){
+    state.coins += MEMORY_REWARD;
+    renderCoins();
+    resultEl.textContent = '¡felicidades amolito, te amo! you won 🏆🪙+' + MEMORY_REWARD;
+  } else {
+    resultEl.textContent = 'poor one so noob 😏';
+  }
+}
+
+document.getElementById('minigameBtn').addEventListener('click', openMemoryIntro);
+document.getElementById('memoryPlayBtn').addEventListener('click', startMemoryPlay);
+document.getElementById('memoryIntroClose').addEventListener('click', ()=>{
+  document.getElementById('memoryModal').classList.remove('open');
+});
+document.getElementById('memoryClose').addEventListener('click', ()=>{
+  document.getElementById('memoryModal').classList.remove('open');
+});
+
+/* ================= INIT ================= */
+renderStats();
+renderCoins();
+document.getElementById('introPlayBtn').addEventListener('click', ()=>{
+  document.getElementById('gameIntro').classList.add('hidden');
+});
+</script>
+</body>
+</html>
